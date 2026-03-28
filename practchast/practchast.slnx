@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="four/four.csproj" />
+  <Project Path="one/one.csproj" />
+  <Project Path="three/three.csproj" />
+  <Project Path="two/two.csproj" />
+</Solution>
