@@ -1,119 +1,43 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 
 namespace _12_pract
 {
     public partial class MainWindow : Window
     {
-        public List<EventItem> Events { get; set; } = new();
+        public UserModel CurrentUser { get; }
 
-        public ICommand CreateEventCommand { get; }
-        public ICommand EditEventCommand { get; }
-        public ICommand DeleteEventCommand { get; }
-
-        public MainWindow()
+        public MainWindow(UserModel user)
         {
             InitializeComponent();
-
-            // Команды
-            CreateEventCommand = new RelayCommand(_ => CreateEvent());
-            EditEventCommand = new RelayCommand(_ => EditEvent(), _ => EventsGrid.SelectedItem != null);
-            DeleteEventCommand = new RelayCommand(_ => DeleteEvent(), _ => EventsGrid.SelectedItem != null);
-
-            DataContext = this;
-
-            // Тестовые данные
-            Events.Add(new EventItem { Name = "Конференция IT", Date = DateTime.Now });
-            Events.Add(new EventItem { Name = "Форум образования", Date = DateTime.Now.AddDays(1) });
-
-            EventsGrid.ItemsSource = Events;
+            CurrentUser = user;
+            DataContext = new EventViewModel();
+            WindowState = WindowState.Maximized;
         }
-
-        private void CreateEvent()
+        private void Row_Loaded(object sender, RoutedEventArgs e)
         {
-            Events.Add(new EventItem
+            if (sender is DataGridRow row)
             {
-                Name = "Новое мероприятие",
-                Date = DateTime.Now
-            });
-            EventsGrid.Items.Refresh();
-        }
-
-        private void EditEvent()
-        {
-            var selected = EventsGrid.SelectedItem as EventItem;
-            if (selected == null) return;
-
-            selected.Name += " (изменено)";
-            EventsGrid.Items.Refresh();
-        }
-
-        private void DeleteEvent()
-        {
-            var selected = EventsGrid.SelectedItem as EventItem;
-            if (selected == null) return;
-
-            if (MessageBox.Show("Удалить мероприятие?", "Подтверждение", MessageBoxButton.YesNo)
-                == MessageBoxResult.Yes)
-            {
-                Events.Remove(selected);
-                EventsGrid.Items.Refresh();
+                if (Resources["FadeInRow"] is Storyboard sb)
+                    sb.Begin(row);
             }
         }
-
-        private void DataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void DataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            var selectedEvent = EventsGrid.SelectedItem as EventItem;
-
-            ParticipantsList.ItemsSource = selectedEvent?.Participants;
-        }
-
-        private void Button_Click(object sender, RoutedEventArgs e)
-        {
-            CreateEvent();
-        }
-
-        private void AddParticipant_Click(object sender, RoutedEventArgs e)
-        {
-            var selectedEvent = EventsGrid.SelectedItem as EventItem;
-
-            if (selectedEvent == null)
+            if (DataContext is EventViewModel vm && vm.SelectedEvent != null)
             {
-                MessageBox.Show("Выберите мероприятие!");
-                return;
-            }
+                var ev = vm.SelectedEvent;
 
-            var participant = new Participant
-            {
-                FullName = NameBox.Text,
-                Email = EmailBox.Text,
-                Section = SectionBox.Text,
-                EventName = selectedEvent.Name
-            };
-
-            selectedEvent.Participants.Add(participant);
-            ParticipantsList.Items.Refresh();
-        }
-
-        private void TextBox_GotFocus(object sender, RoutedEventArgs e)
-        {
-            var tb = sender as TextBox;
-            if (tb.Text == "ФИО" || tb.Text == "Email" || tb.Text == "Секция")
-                tb.Text = "";
-        }
-
-        private void TextBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            var tb = sender as TextBox;
-
-            if (string.IsNullOrWhiteSpace(tb.Text))
-            {
-                if (tb == NameBox) tb.Text = "ФИО";
-                if (tb == EmailBox) tb.Text = "Email";
-                if (tb == SectionBox) tb.Text = "Секция";
+                MessageBox.Show(
+                    $"Название: {ev.Name}\n" +
+                    $"Дата: {ev.Date:dd.MM.yyyy}\n" +
+                    $"Участников: {ev.Participants.Count}",
+                    "Детали мероприятия",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information
+                );
             }
         }
     }
